@@ -1,0 +1,46 @@
+:root {
+  --md-primary-fg-color: #FF3C1F;
+  --md-primary-fg-color--light: #ff6b52;
+  --md-primary-fg-color--dark: #E63516;
+  --md-accent-fg-color: #FF3C1F;
+}
+
+.md-header__title {
+  font-weight: 700;
+}
+
+.md-typeset h1 {
+  font-weight: 800;
+}
+
+.md-typeset .admonition {
+  border-radius: 8px;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.hero-card {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 12px;
+  padding: 1.25rem;
+  background: var(--md-code-bg-color);
+}
+
+.hero-card h3 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.flow-diagram {
+  font-family: var(--md-code-font);
+  background: var(--md-code-bg-color);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}

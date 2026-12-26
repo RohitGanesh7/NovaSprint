@@ -1,0 +1,17 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /signup
+Disallow: /dashboard
+Disallow: /super-admin
+Disallow: /billing
+Disallow: /projects
+Disallow: /sprints
+Disallow: /tasks
+Disallow: /bugs
+Disallow: /chat
+Disallow: /reports
+Disallow: /api/
+
+Sitemap: /sitemap.xml

@@ -1,0 +1,28 @@
+# Caddy gets and renews the HTTPS certificate for APP_DOMAIN by itself.
+{$APP_DOMAIN} {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	request_body {
+		max_size 25MB
+	}
+
+	handle_path /api/* {
+		reverse_proxy backend:5012 {
+			# keep the backend's own redirects under /api
+			header_down Location "^https?://[^/]+/(.*)$" "/api/$1"
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

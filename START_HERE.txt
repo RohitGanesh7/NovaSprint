@@ -1,0 +1,16 @@
+Novasprint: the full code.
+
+Keep your own files. This zip has no .env files, no uploaded files, no database and no downloaded packages.
+If you copy it over your current project, your .env and backend/uploads stay as they are.
+
+Run on your computer
+  backend:   cd backend
+             pip install -r requirements.txt
+             copy .env.example to .env and fill it in (or keep your current .env)
+             uvicorn main:app --reload --port 8000
+  frontend:  cd frontend
+             npm install
+             npm start
+
+Email, payment, support and address settings are listed in .env.production.example.
+Put it on a server: see GO_LIVE.md.

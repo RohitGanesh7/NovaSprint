@@ -1,0 +1,18 @@
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+
+# Run as an ordinary user; only uploads and logs are writable.
+RUN useradd --create-home app && mkdir -p uploads logs && chown app uploads logs
+USER app
+
+EXPOSE 5012
+# One process: live notifications and rate limits are kept in its memory.
+# Only the web server can reach this port, so its forwarded client address is trusted.
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-5012} --workers 1 --proxy-headers --forwarded-allow-ips '*' --log-level warning"]

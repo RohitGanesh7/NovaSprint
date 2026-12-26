@@ -1,0 +1,95 @@
+# The production setup. See GO_LIVE.md.
+#   docker compose -f docker-compose.prod.yml up -d --build
+name: avarta
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: avarta
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_DB: avarta
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avarta -d avarta"]
+      interval: 5s
+      retries: 20
+    logging: *logging
+
+  backend:
+    build: { context: ./backend, dockerfile: Dockerfile.prod }
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql://avarta:${DB_PASSWORD}@db:5432/avarta
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      APP_URL: https://${APP_DOMAIN}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:?set SUPER_ADMIN_EMAIL in .env}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:?set SUPER_ADMIN_PASSWORD in .env}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_MAIL: ${SMTP_MAIL:-}
+      EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+      SEED_DEMO_USERS: "false"
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      SECURITY_LOG: /app/logs/security.log
+      RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-1200/minute}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-20/minute}
+    volumes:
+      - uploads:/app/uploads
+      - logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5012/health', timeout=5)"]
+      interval: 15s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  web:
+    build: { context: ., dockerfile: deploy/Dockerfile.web }
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGHOST: db
+      PGUSER: avarta
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: avarta
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - uploads:/uploads:ro
+      - ./deploy/backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+    logging: *logging
+
+volumes:
+  db-data:
+  uploads:
+  logs:
+  caddy-data:
+  caddy-config:
