@@ -14,4 +14,4 @@ Disallow: /chat
 Disallow: /reports
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://nova-sprint-one.vercel.app/sitemap.xml
