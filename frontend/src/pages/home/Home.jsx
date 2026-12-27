@@ -9,26 +9,25 @@ import HelpFloat from '../../components/support/HelpFloat';
 import { FEATURES } from '../../components/features/features';
 import { planList, priceText } from '../../components/billing/plans';
 import { BRAND } from '../../brand';
-import usePageMeta from '../../hooks/usePageMeta';
 
 const TOUR = [
   {
-    video: 'board', icon: Kanban, title: 'See the whole sprint on one board',
+    icon: Kanban, title: 'See the whole sprint on one board',
     text: 'Drag a card to the next column and everyone sees where the work stands.',
     points: ['Sprints, backlog, epics and user stories', 'Filter by person, label or status', 'Story points and estimates on each card'],
   },
   {
-    video: 'ticket', icon: Users, title: 'Everything about a ticket in one place',
+    icon: Users, title: 'Everything about a ticket in one place',
     text: 'Assign it, label it, link it to related work and talk about it right there.',
     points: ['Short ticket numbers that are easy to say', 'Sub-tasks, links and comments', 'A history of who it was assigned to'],
   },
   {
-    video: 'chat', icon: MessageSquare, title: 'Talk where the work is',
+    icon: MessageSquare, title: 'Talk where the work is',
     text: 'Team chat is built in. Mention a ticket number and its status shows under your message.',
     points: ['Channels and direct messages', 'Replies and reactions', 'Turn a message into a ticket'],
   },
   {
-    video: 'progress', icon: BarChart3, title: 'Know how things are going',
+    icon: BarChart3, title: 'Know how things are going',
     text: 'The dashboard shows what is pending, in testing and done. Bug reports download in one click.',
     points: ['A dashboard for every team member', 'Bug numbers for each project', 'A separate, limited view for your clients'],
   },
@@ -36,11 +35,11 @@ const TOUR = [
 
 const AI = [
   {
-    video: 'triage', title: 'AI sorts new tickets',
+    title: 'AI sorts new tickets',
     text: 'It suggests labels and related tickets, and says why. Nothing changes until you accept.',
   },
   {
-    video: 'agent', title: 'AI writes the first fix',
+    title: 'AI writes the first fix',
     text: 'Start the coding agent on a ticket. It reads your code, makes the change and commits it to a new branch as a draft pull request. Your team reviews and merges.',
   },
 ];
@@ -51,14 +50,10 @@ const outline = 'inline-flex items-center justify-center gap-2 rounded-[8px] bor
 const Landing = () => {
   const [info, setInfo] = useState(null);
 
-  usePageMeta({
-    title: 'Plan, track and talk in one place',
-    description: 'Novasprint is an all-in-one Agile workspace for software teams — plan sprints, track bugs and tickets, chat in real time, and automate triage with AI.',
-    path: '/',
-  });
-
   useEffect(() => {
+    document.title = `${BRAND}: plan, track and talk in one place`;
     billingAPI.signupInfo().then((res) => setInfo(res.data)).catch(() => {});
+    return () => { document.title = BRAND; };
   }, []);
 
   const open = !!info?.signups_open;
@@ -102,7 +97,7 @@ const Landing = () => {
             {trial && <p className="mt-4 text-sm text-slate-500">{trial}</p>}
           </div>
           <div className="mx-auto mt-14 max-w-5xl">
-            <DemoVideo name="board" label="Moving cards on a sprint board" />
+            <DemoVideo name="work" label="A tour of the sprint board, tickets, timeline, calendar, chat and dashboard" />
           </div>
         </section>
 
@@ -136,20 +131,17 @@ const Landing = () => {
             ))}
           </ol>
 
-          <div className="mt-20 space-y-24">
-            {TOUR.map(({ video, icon: Icon, title, text, points }, index) => (
-              <div key={video} className="grid items-center gap-8 lg:grid-cols-5">
-                <div className={`lg:col-span-2 ${index % 2 ? 'lg:order-2' : ''}`}>
-                  <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></span>
-                  <h3 className="mt-4 text-2xl font-[750]">{title}</h3>
-                  <p className="mt-3 text-slate-600">{text}</p>
-                  <ul className="mt-4 space-y-2">
-                    {points.map((point) => (
-                      <li key={point} className="flex gap-2 text-sm text-slate-700"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{point}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="lg:col-span-3"><DemoVideo name={video} label={title} /></div>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {TOUR.map(({ icon: Icon, title, text, points }) => (
+              <div key={title} className="rounded-[12px] border border-slate-200 p-5">
+                <span className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></span>
+                <h3 className="mt-4 text-lg font-[750] leading-snug">{title}</h3>
+                <p className="mt-2 text-sm text-slate-600">{text}</p>
+                <ul className="mt-4 space-y-2">
+                  {points.map((point) => (
+                    <li key={point} className="flex gap-2 text-sm text-slate-700"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{point}</li>
+                  ))}
+                </ul>
               </div>
             ))}
           </div>
@@ -159,14 +151,16 @@ const Landing = () => {
           <div className="mx-auto max-w-6xl">
             <p className="flex items-center justify-center gap-2 text-sm font-bold uppercase tracking-widest text-brand-300"><Sparkles className="h-4 w-4" /> AI built in</p>
             <h2 className="mt-3 text-center text-3xl font-[750] sm:text-4xl">From ticket to pull request</h2>
-            <div className="mx-auto mt-12 max-w-4xl space-y-14">
-              {AI.map(({ video, title, text }, index) => (
-                <div key={video}>
-                  <DemoVideo name={video} label={title} />
-                  <h3 className="mt-6 text-xl font-[750]">{index + 1}. {title}</h3>
-                  <p className="mt-2 text-slate-300">{text}</p>
-                </div>
-              ))}
+            <div className="mx-auto mt-12 max-w-4xl">
+              <DemoVideo name="ai" label="AI sorting a ticket, then writing a draft pull request" />
+              <div className="mt-8 grid gap-8 sm:grid-cols-2">
+                {AI.map(({ title, text }, index) => (
+                  <div key={title}>
+                    <h3 className="text-xl font-[750]">{index + 1}. {title}</h3>
+                    <p className="mt-2 text-slate-300">{text}</p>
+                  </div>
+                ))}
+              </div>
             </div>
             <p className="mt-10 text-center text-sm text-slate-400">
               Part of the Premium plan. AI needs a model connected (your own or a cloud one). The coding agent also needs your GitHub repository.
