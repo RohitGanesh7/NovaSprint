@@ -39,8 +39,8 @@ const AI = [
     text: 'It suggests labels and related tickets, and says why. Nothing changes until you accept.',
   },
   {
-    title: 'AI writes the first fix',
-    text: 'Start the coding agent on a ticket. It reads your code, makes the change and commits it to a new branch as a draft pull request. Your team reviews and merges.',
+    title: 'AI writes the fix',
+    text: 'Press AI Fix on a card. It reads your code and opens a draft pull request. Your GitHub tests check it, and AI corrects it if they fail. Your team reviews and merges.',
   },
 ];
 
@@ -163,8 +163,8 @@ const Landing = () => {
               </div>
             </div>
             <p className="mt-10 text-center text-sm text-slate-400">
-              Part of the Premium plan. AI needs a model connected (your own or a cloud one). The coding agent also needs your GitHub repository.
-              It does not run or test code, and it never merges.
+              Part of the Premium plan. AI needs a model connected (your own or a cloud one). AI Fix also needs your GitHub repository,
+              and tests in GitHub Actions to check its work. It never merges.
             </p>
           </div>
         </section>

@@ -48,7 +48,7 @@ const ProjectRepository = ({ initial }) => {
       />
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" checked={form.auto_start} onChange={set('auto_start')} />
-        Start the coding agent when a card moves to In Progress
+        Start AI Fix when a card moves to In Progress
       </label>
       <div className="flex gap-3">
         <button type="submit" disabled={busy} className="px-4 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold disabled:opacity-50">
@@ -80,7 +80,9 @@ const Repositories = () => {
         <h1 className="text-2xl font-bold text-slate-900">Repositories</h1>
         <p className="text-sm text-slate-500 mt-1">
           Connect a project to GitHub so the coding agent can open pull requests. Use a fine-grained token limited to
-          that one repository, with read and write access to Contents and Pull requests only.
+          that one repository, with read and write access to Contents and Pull requests, and read access to Actions.
+          AI Fix checks its work with your GitHub Actions, so they need to run on pull requests. They run code AI wrote,
+          so give them test passwords and keys only.
         </p>
       </div>
       {!projects && <p className="text-sm text-slate-500">Loading…</p>}

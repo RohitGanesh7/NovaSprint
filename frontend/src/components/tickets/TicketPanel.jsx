@@ -84,11 +84,14 @@ const TicketPanel = ({ ticketKey, onAssigned, children, after, details }) => {
     setTriaging(false);
   };
 
-  const startAgent = async () => {
+  const startAgent = async (feedback) => {
     setStarting(true);
-    await run(ticketsAPI.startAgent(ticketKey), 'The coding agent could not start');
+    const started = await run(ticketsAPI.startAgent(ticketKey, feedback), 'AI Fix could not start');
     setStarting(false);
+    return started;
   };
+
+  const stopAgent = () => run(ticketsAPI.stopAgent(ticketKey), 'AI Fix could not be stopped');
 
   const addLabel = async (e) => {
     e.preventDefault();
@@ -148,6 +151,7 @@ const TicketPanel = ({ ticketKey, onAssigned, children, after, details }) => {
           </ul>
         )}
       </section>
+      <AgentPanel ticket={ticket} busy={starting} onStart={startAgent} onStop={stopAgent} />
       {after}
     </>,
     <>
@@ -199,7 +203,6 @@ const TicketPanel = ({ ticketKey, onAssigned, children, after, details }) => {
           />
         </label>
       </div>
-      <AgentPanel ticket={ticket} busy={starting} onStart={startAgent} />
       {ticket.can_edit && !has('ai') && (
         <div className={card}>
           <h3 className="text-sm font-black text-slate-900 mb-1">AI help</h3>

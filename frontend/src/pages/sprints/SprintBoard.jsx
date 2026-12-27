@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { sprintsAPI, tasksAPI } from '../../services/api';
+import { sprintsAPI, tasksAPI, ticketsAPI } from '../../services/api';
 import toast from 'react-hot-toast';
 import { AlertCircle, CheckCircle, PlayCircle, ListTodo, Eye, Lock, AlertTriangle, Zap, Bug, Filter, Trash2, Rocket, Loader2, Check } from 'lucide-react';
 import BugDetailsModal from '../bugs/Bugdetailsmodal';
 import Avatar from '../../components/tickets/Avatar';
+import CardAgent from '../../components/tickets/CardAgent';
 import PriorityIcon from '../../components/tickets/PriorityIcon';
 const PAGE_SIZE = 10;
 
@@ -27,6 +28,8 @@ const SprintBoard = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [selectedBug, setSelectedBug] = useState(null);
   const [agents, setAgents] = useState({});
+  const [canRunAgent, setCanRunAgent] = useState(false);
+  const [startingAgent, setStartingAgent] = useState(null);
   const [movingTaskId, setMovingTaskId] = useState(null);
   const [movingToStatus, setMovingToStatus] = useState(null);
   
@@ -144,6 +147,7 @@ const SprintBoard = () => {
       ]);
       setSprint(sprintRes.data);
       sprintsAPI.getAgents(id).then((res) => setAgents(res.data)).catch(() => {});
+      sprintsAPI.getAgentReady(id).then((res) => setCanRunAgent(res.data.can_run)).catch(() => {});
       const taskPayload = tasksRes.data || {};
       const bugPayload = bugsRes.data || {};
 
@@ -235,6 +239,18 @@ const SprintBoard = () => {
     check();
     return () => { stopped = true; clearTimeout(timer); };
   }, [id]);
+
+  const changeAgent = async (key, request, fallback) => {
+    setStartingAgent(key);
+    try {
+      const res = await request(key);
+      setAgents((previous) => ({ ...previous, [key]: res.data.agent }));
+    } catch (error) {
+      toast.error(error.response?.data?.detail || fallback);
+    } finally {
+      setStartingAgent(null);
+    }
+  };
 
   const loadMore = async () => {
     try {
@@ -622,20 +638,6 @@ const SprintBoard = () => {
                           </div>
                         )}
 
-                        {agents[task.key] && (
-                          <div className="mt-2 text-xs font-medium text-brand-700">
-                            {agents[task.key].pr_url ? (
-                              <a href={agents[task.key].pr_url} target="_blank" rel="noopener noreferrer" className="underline">
-                                🤖 Agent finished · Review pull request
-                              </a>
-                            ) : (
-                              <span className={agents[task.key].status === 'failed' ? 'text-red-600' : ''}>
-                                🤖 {{ queued: 'Agent waiting', working: 'Agent working…', failed: 'Agent failed' }[agents[task.key].status]}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
                         {task.item_type === 'task' && task.team_testers?.length > 0 && (
                           <p className="mt-2 truncate text-xs text-slate-500">
                             Tester{task.team_testers.length > 1 ? 's' : ''}: {task.team_testers.map((t) => t.name).join(', ')}
@@ -661,6 +663,11 @@ const SprintBoard = () => {
                             <Avatar name={task.assigned_to_name} />
                           </div>
                         </div>
+                        {task.key && (
+                          <CardAgent ticketKey={task.key} agent={agents[task.key]} canRun={canRunAgent} busy={startingAgent === task.key}
+                            onStart={() => changeAgent(task.key, ticketsAPI.startAgent, 'AI Fix could not start')}
+                            onStop={() => changeAgent(task.key, ticketsAPI.stopAgent, 'AI Fix could not be stopped')} />
+                        )}
                       </div>
                     ))}
                   </div>

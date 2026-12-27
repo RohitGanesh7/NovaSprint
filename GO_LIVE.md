@@ -46,7 +46,7 @@ Plans:
 |---|---|---|
 | Free | ₹0 | Up to 10 users, 2 projects, boards, sprints, timeline, calendar, backlog, tickets, bugs |
 | Basic | per user a month | No user or project limit, team chat, client access, bug report downloads |
-| Premium | per user a month | Basic plus AI: ticket suggestions, coding agent, requirement reading |
+| Premium | per user a month | Basic plus AI: ticket suggestions, AI Fix, requirement reading |
 
 - Set both prices on the owner's **Billing** page. To change the free limits, set `FREE_USERS` and
   `FREE_PROJECTS` for the backend. The home page and billing page follow them.
@@ -133,3 +133,12 @@ wording only if you can answer around the clock, or change it in `frontend/src/c
 Admins, project managers and scrum masters can bring tickets in from a Jira CSV export or an .xlsx sheet
 (**Import** in the menu). It shows a preview first, skips tickets already imported, and does not run AI on them.
 Attachments, subtask nesting and sprint dates are not carried over.
+
+## AI Fix and tests
+
+- The customer connects a repository under Repositories with a fine-grained token: Contents and Pull requests (read and write) and Actions (read).
+- Their GitHub Actions must run on pull requests. Without that, the fix is marked "Not tested".
+- When a test fails, AI corrects the same pull request, at most 3 tries in all. It never merges.
+- Those tests run code that AI wrote, so they should only have test passwords and keys.
+- The end of the failed test log is sent to the AI provider along with the code it reads.
+- Every try uses your AI key unless the company added its own.

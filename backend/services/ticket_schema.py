@@ -15,6 +15,11 @@ COLUMNS = (
     "ALTER TABLE comments ADD COLUMN IF NOT EXISTS labels JSON NOT NULL DEFAULT '[]'",
     "ALTER TABLE tasks ADD COLUMN IF NOT EXISTS due_date DATE",
     "ALTER TABLE comments ADD COLUMN IF NOT EXISTS due_date DATE",
+    "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS repo VARCHAR(200)",
+    "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS branch VARCHAR(200)",
+    "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS tests VARCHAR(20)",
+    "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS report JSON",
+    "ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS feedback TEXT",
     "CREATE INDEX IF NOT EXISTS ix_tasks_key ON tasks (key)",
     "CREATE INDEX IF NOT EXISTS ix_comments_key ON comments (key)",
 )

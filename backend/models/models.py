@@ -573,9 +573,14 @@ class AgentRun(Base):
     id = Column(Integer, primary_key=True)
     ticket_type = Column(String(10), nullable=False)
     ticket_id = Column(Integer, nullable=False, index=True)
-    status = Column(String(20), nullable=False, default="queued")  # queued, working, finished, failed
+    status = Column(String(20), nullable=False, default="queued")  # queued, working, finished, failed, stopped
     step = Column(String(200))
     pr_url = Column(String(300))
+    repo = Column(String(200))
+    branch = Column(String(200))  # a later run adds to the same pull request while it is open
+    tests = Column(String(20))  # running, passed, failed, none, unknown
+    report = Column(JSON)
+    feedback = Column(Text)
     summary = Column(Text)
     error = Column(String(300))
     started_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"))

@@ -34,6 +34,10 @@ class DueUpdate(BaseModel):
     due_date: Optional[date]  # null removes the date
 
 
+class AgentStart(BaseModel):
+    feedback: str = Field("", max_length=2000)  # what is still wrong with the last attempt
+
+
 class LinkCreate(BaseModel):
     link_type: Literal["blocks", "is blocked by", "relates to", "duplicates", "is duplicated by"]
     target_key: str = Field(..., min_length=3, max_length=30)
@@ -163,8 +167,7 @@ def set_due_date(key: str, body: DueUpdate, db: Session = Depends(get_db),
     return _detail(db, current_user, kind, ticket)
 
 
-AGENT_ROLES = (models.UserRole.COMPANY_ADMIN, models.UserRole.SCRUM_MASTER,
-               models.UserRole.PROJECT_MANAGER, models.UserRole.DEVELOPER)
+AGENT_ROLES = coding_agent.AGENT_ROLES
 
 
 def _agent(db, user, kind, ticket):
@@ -172,8 +175,7 @@ def _agent(db, user, kind, ticket):
     if role == models.UserRole.CLIENT:
         return {"agent": None, "agent_ready": False, "can_run_agent": False, "can_connect_repo": False}
     has_ai = billing.project_has_ai(db, ticket.project_id)
-    ready = has_ai and bool(db.get(models.ProjectRepository, ticket.project_id)) and \
-        ai_settings.is_enabled(ai_settings.load_for_project(db, ticket.project_id))
+    ready = coding_agent.ready(db, ticket.project_id)
     return {"agent": coding_agent.state(coding_agent.latest(db, kind, ticket.id)), "agent_ready": ready,
             "can_run_agent": role in AGENT_ROLES, "can_connect_repo": has_ai and role == models.UserRole.COMPANY_ADMIN}
 
@@ -283,7 +285,7 @@ def run_triage(request: Request, key: str, db: Session = Depends(get_db),
 
 @router.post("/{key}/agent")
 @limiter.limit("5/minute")
-def start_agent(request: Request, key: str, db: Session = Depends(get_db),
+def start_agent(request: Request, key: str, body: Optional[AgentStart] = None, db: Session = Depends(get_db),
                 current_user: models.User = Depends(get_current_user)):
     kind, ticket = _editable(db, current_user, key)
     if effective_user_role(current_user) not in AGENT_ROLES:
@@ -297,11 +299,25 @@ def start_agent(request: Request, key: str, db: Session = Depends(get_db),
     if state and state["status"] in coding_agent.ACTIVE:
         raise HTTPException(status_code=409, detail="The agent is already working on this ticket")
     record = models.AgentRun(ticket_type=kind, ticket_id=ticket.id, status="queued",
-                             started_by=current_user.id)
+                             started_by=current_user.id, feedback=(body.feedback.strip() or None) if body else None)
     db.add(record)
     ticket.updated_at = datetime.utcnow()
     db.commit()
     coding_agent.submit(record.id)
+    return _detail(db, current_user, kind, ticket)
+
+
+@router.post("/{key}/agent/stop")
+def stop_agent(key: str, db: Session = Depends(get_db),
+               current_user: models.User = Depends(get_current_user)):
+    kind, ticket = _editable(db, current_user, key)
+    if effective_user_role(current_user) not in AGENT_ROLES:
+        raise HTTPException(status_code=403, detail="Your role cannot stop the coding agent")
+    record = coding_agent.latest(db, kind, ticket.id)
+    if record and record.status in coding_agent.ACTIVE:
+        record.status, record.step, record.updated_at = "stopped", None, datetime.utcnow()
+        ticket.updated_at = datetime.utcnow()
+        db.commit()
     return _detail(db, current_user, kind, ticket)
 
 

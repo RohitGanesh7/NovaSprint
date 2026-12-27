@@ -1572,6 +1572,15 @@ def get_sprint_agents(
     return result
 
 
+@router.get("/{sprint_id}/agent-ready")
+def get_sprint_agent_ready(sprint_id: int, db: Session = Depends(get_db),
+                           current_user: models.User = Depends(get_current_user)):
+    """Whether this person can start the coding agent from the cards on this board."""
+    sprint = get_sprint_or_404(db, current_user, sprint_id)
+    allowed = effective_user_role(current_user) in coding_agent.AGENT_ROLES
+    return {"can_run": bool(allowed and coding_agent.ready(db, sprint.project_id))}
+
+
 @router.get("/{sprint_id}/version")
 @limiter.limit("600/minute")  # polled by every open board
 def get_sprint_version(

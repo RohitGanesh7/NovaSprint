@@ -1,0 +1,7 @@
+AI Fix update (only the changed files). Use it on top of update 7.
+
+1. Copy the backend and frontend folders and GO_LIVE.md over your project.
+2. Restart the backend. It adds the new database columns by itself.
+3. Restart or rebuild the frontend.
+4. Under Repositories, the GitHub token now also needs read access to Actions.
+5. The repository needs a GitHub Actions test workflow that runs on pull requests.

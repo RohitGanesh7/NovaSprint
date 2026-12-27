@@ -10,7 +10,7 @@ export const planList = ({ free_users: users = 10, free_projects: projects = 2, 
   },
   {
     id: 'premium', name: 'Premium', price: premium, line: 'With AI doing the first pass',
-    features: ['Everything in Basic', 'AI labels and related tickets', 'AI coding agent with draft pull requests', 'AI reading of requirement documents', 'Use your own AI key if you like'],
+    features: ['Everything in Basic', 'AI labels and related tickets', 'AI Fix: draft pull requests checked by your tests', 'AI reading of requirement documents', 'Use your own AI key if you like'],
   },
 ];
 

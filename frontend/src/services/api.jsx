@@ -276,7 +276,8 @@ export const ticketsAPI = {
   setDue: (key, dueDate) => api.put(`/tickets/${encodeURIComponent(key)}/due`, { due_date: dueDate || null }),
   assignees: (key) => api.get(`/tickets/${encodeURIComponent(key)}/assignees`),
   assign: (key, userId) => api.put(`/tickets/${encodeURIComponent(key)}/assignee`, { user_id: userId }),
-  startAgent: (key) => api.post(`/tickets/${encodeURIComponent(key)}/agent`),
+  startAgent: (key, feedback = '') => api.post(`/tickets/${encodeURIComponent(key)}/agent`, { feedback }),
+  stopAgent: (key) => api.post(`/tickets/${encodeURIComponent(key)}/agent/stop`),
   runTriage: (key) => api.post(`/tickets/${encodeURIComponent(key)}/triage`),
   acceptTriage: (key) => api.post(`/tickets/${encodeURIComponent(key)}/triage/accept`),
   dismissTriage: (key) => api.post(`/tickets/${encodeURIComponent(key)}/triage/dismiss`),
@@ -291,6 +292,7 @@ export const ticketsAPI = {
 export const sprintsAPI = {
   getVersion: (id) => api.get(`/sprints/${id}/version`),
   getAgents: (id) => api.get(`/sprints/${id}/agents`),
+  getAgentReady: (id) => api.get(`/sprints/${id}/agent-ready`),
   getAll: (params) => api.get('/sprints', { params }),
   getOne: (id) => api.get(`/sprints/${id}`),
   create: (data) => api.post('/sprints', data),

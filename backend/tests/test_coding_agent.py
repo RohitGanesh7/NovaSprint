@@ -14,12 +14,30 @@ class FakeGitHub:
     def __init__(self):
         self.files = {"app/pay.py": "def pay():\r\n    return None\r\n", ".github/workflows/ci.yml": "on: push\n"}
         self.posts = []
+        self.results = []  # the conclusion of the test run for each commit, in order; empty means no tests
+        self.open, self.commits = True, 0
 
     def request(self, method, url, json=None, **kwargs):
         path = url.replace(github.API, "")
-        if method == "POST":
+        if method == "PATCH":
             self.posts.append((path, json))
-            body = {"sha": "new", "html_url": "https://github.com/acme/shop/pull/1"}
+            body = {}
+        elif method == "POST":
+            self.posts.append((path, json))
+            if path.endswith("/git/commits"):
+                self.commits += 1
+            body = {"sha": f"new{self.commits}", "html_url": "https://github.com/acme/shop/pull/1"}
+        elif path.endswith("/actions/runs"):
+            conclusion = self.results[min(self.commits, len(self.results)) - 1] if self.results else None
+            body = {"workflow_runs": [{"id": 7, "name": "CI", "status": "completed", "conclusion": conclusion}]
+                    if conclusion else []}
+        elif path.endswith("/actions/runs/7/jobs"):
+            body = {"jobs": [{"id": 9, "name": "test", "conclusion": "failure",
+                              "steps": [{"name": "pytest", "conclusion": "failure"}]}]}
+        elif path.endswith("/actions/jobs/9/logs"):
+            return httpx.Response(200, text="assert pay() is True", request=httpx.Request(method, url))
+        elif path == "/repos/acme/shop/pulls/1":
+            body = {"state": "open" if self.open else "closed"}
         elif path == "/repos/acme/shop":
             body = {"default_branch": "main", "permissions": {"push": True}}
         elif "/git/ref/heads/" in path:
@@ -41,6 +59,9 @@ class FakeGitHub:
 def world(client, org, db, monkeypatch):
     fake, moves = FakeGitHub(), []
     monkeypatch.setattr(github.httpx, "request", fake.request)
+    monkeypatch.setattr(coding_agent, "POLL", 0)
+    monkeypatch.setattr(coding_agent, "START_WAIT", 1)
+    monkeypatch.setattr(coding_agent.time, "sleep", lambda s: None)
     monkeypatch.setattr(llm, "complete_json", lambda *a: moves.pop(0) if moves else {"action": "give_up"})
     monkeypatch.setattr(coding_agent, "submit", coding_agent.run_in_background)
     from services import triage
@@ -124,6 +145,89 @@ def test_moving_a_card_starts_it_only_when_asked_to(org, world, db):
     db.expire_all()
     runs = db.query(models.AgentRun).filter_by(ticket_type="task", ticket_id=org.task).all()
     assert [r.status for r in runs] == ["finished"]
+
+
+def fix(value, finish="done"):
+    return [{"action": "read", "path": "app/pay.py"},
+            {"action": "write", "path": "app/pay.py", "content": value},
+            {"action": "finish", "problem": "pay fails", "cause": "app/pay.py returns None", "summary": finish}]
+
+
+def pulls(world):
+    return [path for path, _ in world.github.posts if path.endswith("/pulls")]
+
+
+def test_failing_tests_are_fixed_on_the_same_pull_request(org, world):
+    org.ok("put", f"/repositories/{org.project}", json=REPO)
+    world.github.results = ["failure", "success"]
+    world.moves += fix("x = 1\n") + fix("x = 2\n")
+    org.ok("post", f"/tickets/{world.key}/agent")
+    state = org.ok("get", f"/tickets/{world.key}")["agent"]
+    assert state["status"] == "finished" and state["tests"] == "passed", state
+    assert [t["result"] for t in state["report"]["tries"]] == ["failed", "passed"]
+    assert state["report"]["cause"] == "app/pay.py returns None"
+    assert len(pulls(world)) == 1
+    assert [body["force"] for path, body in world.github.posts if "/git/refs/heads/" in path] == [False]
+
+
+def test_it_stops_after_three_tries(org, world):
+    org.ok("put", f"/repositories/{org.project}", json=REPO)
+    world.github.results = ["failure"]
+    world.moves += fix("x = 1\n") + fix("x = 2\n") + fix("x = 3\n") + fix("x = 4\n")
+    org.ok("post", f"/tickets/{world.key}/agent")
+    state = org.ok("get", f"/tickets/{world.key}")["agent"]
+    assert state["status"] == "finished" and state["tests"] == "failed" and state["pr_url"]
+    assert len(state["report"]["tries"]) == 3 and len(world.moves) == 3
+
+
+def test_a_failed_correction_keeps_the_pull_request(org, world):
+    org.ok("put", f"/repositories/{org.project}", json=REPO)
+    world.github.results = ["failure"]
+    world.moves += fix("x = 1\n") + [{"action": "give_up", "summary": "stuck"}]
+    org.ok("post", f"/tickets/{world.key}/agent")
+    state = org.ok("get", f"/tickets/{world.key}")["agent"]
+    assert state["status"] == "finished" and state["tests"] == "failed" and "stuck" in state["report"]["note"]
+
+
+def test_feedback_adds_to_the_open_pull_request(org, world, monkeypatch):
+    org.ok("put", f"/repositories/{org.project}", json=REPO)
+    world.moves += fix("x = 1\n")
+    org.ok("post", f"/tickets/{world.key}/agent")
+    assert org.ok("get", f"/tickets/{world.key}")["agent"]["tests"] == "none"
+    prompts, scripted = [], llm.complete_json
+    monkeypatch.setattr(llm, "complete_json", lambda c, s, prompt, schema: prompts.append(prompt) or scripted())
+    world.moves += fix("x = 2\n")
+    org.ok("post", f"/tickets/{world.key}/agent", json={"feedback": "gift cards are still taxed"})
+    assert "gift cards are still taxed" in prompts[0]
+    assert len(pulls(world)) == 1
+    world.github.open = False  # merged or closed: the next run starts fresh
+    world.moves += fix("x = 3\n")
+    org.ok("post", f"/tickets/{world.key}/agent")
+    assert len(pulls(world)) == 2
+
+
+def test_stop(org, other, world, db, monkeypatch):
+    org.ok("put", f"/repositories/{org.project}", json=REPO)
+    world.github.results = ["success"]
+
+    def press_stop(*a):
+        org.ok("post", f"/tickets/{world.key}/agent/stop")
+        return {"action": "read", "path": "app/pay.py"}
+
+    monkeypatch.setattr(llm, "complete_json", press_stop)
+    assert org.call("post", f"/tickets/{world.key}/agent/stop", "tester").status_code == 403
+    org.ok("post", f"/tickets/{world.key}/agent")
+    assert org.ok("get", f"/tickets/{world.key}")["agent"]["status"] == "stopped"
+    assert world.github.posts == []
+
+
+def test_board_says_who_can_start_it(org, other, world):
+    url = f"/sprints/{org.sprint}/agent-ready"
+    assert org.ok("get", url) == {"can_run": False}
+    org.ok("put", f"/repositories/{org.project}", json=REPO)
+    assert org.ok("get", url) == {"can_run": True}
+    assert org.ok("get", url, role="tester") == {"can_run": False}
+    assert other.call("get", url).status_code in (403, 404)
 
 
 @pytest.mark.parametrize("path", ["../x", "/etc/passwd", ".github/x.yml", ".git/config", "a/../.env",

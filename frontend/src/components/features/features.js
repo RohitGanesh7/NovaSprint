@@ -13,5 +13,5 @@ export const FEATURES = [
   { icon: MessageSquare, title: 'Team chat', text: 'Channels, direct messages and ticket previews.', to: '/chat', needs: 'chat', plan: 'Basic' },
   { icon: Users, title: 'Client access', text: 'Let clients follow their own projects.', to: '/users', needs: 'clients', plan: 'Basic' },
   { icon: Sparkles, title: 'AI ticket sorting', text: 'Open a ticket to get suggested labels and links.', to: '/tasks', needs: 'ai', plan: 'Premium' },
-  { icon: Bot, title: 'AI coding agent', text: 'It drafts a pull request for your team to review.', to: '/repositories', adminOnly: true, needs: 'ai', plan: 'Premium' },
+  { icon: Bot, title: 'AI Fix', text: 'It writes a pull request and your tests check it.', to: '/repositories', adminOnly: true, needs: 'ai', plan: 'Premium' },
 ];
